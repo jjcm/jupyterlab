@@ -25,6 +25,7 @@ from jupyterlab_server import (
 )
 from jupyterlab_server.config import get_static_page_config
 from notebook_shim.shim import NotebookConfigShimMixin
+from tornado import web
 from traitlets import Bool, Instance, Type, Unicode, default
 
 from ._version import __version__
@@ -752,6 +753,12 @@ class LabApp(NotebookConfigShimMixin, LabServerApp):
 
     def initialize_handlers(self):  # noqa
         handlers = []
+
+        # Compress dynamic responses (the HTML shell, JSON APIs, theme CSS,
+        # kernelspec logos) when the client accepts gzip. Static assets are
+        # covered by their precompressed siblings and are skipped by this
+        # transform because they already carry a Content-Encoding header.
+        self.serverapp.web_app.add_transform(web.GZipContentEncoding)
 
         # Serve precompressed (.br/.gz) siblings of static assets when the
         # build produced them and the client accepts the encoding. This
