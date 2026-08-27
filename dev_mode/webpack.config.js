@@ -241,6 +241,41 @@ for (let pkg of jlab.singletonPackages) {
   shared[pkg].singleton = true;
 }
 
+// Bundle the core packages that every boot loads into the entry chunk
+// instead of emitting one tiny async share chunk per package: over HTTP/1.1
+// the per-request overhead of that long tail dominates its transfer time.
+// The modules stay in the share scope, so federated extensions still
+// resolve them as shared singletons.
+// Start from the core packages and close over their shared dependencies:
+// a module bundled eagerly resolves its own shared imports synchronously,
+// so everything it can reach through the share scope must be eager too.
+const eagerPackages = new Set(
+  Object.keys(shared).filter(
+    pkg => /^@(jupyterlab|lumino)\//.test(pkg) && shared[pkg].import !== false
+  )
+);
+let eagerChanged = true;
+while (eagerChanged) {
+  eagerChanged = false;
+  for (const pkg of [...eagerPackages]) {
+    let dependencies = {};
+    try {
+      dependencies = require(`${pkg}/package.json`).dependencies || {};
+    } catch {
+      continue;
+    }
+    for (const dep of Object.keys(dependencies)) {
+      if (shared[dep] && shared[dep].import !== false && !eagerPackages.has(dep)) {
+        eagerPackages.add(dep);
+        eagerChanged = true;
+      }
+    }
+  }
+}
+for (const pkg of eagerPackages) {
+  shared[pkg].eager = true;
+}
+
 const plugins = [
   new WPPlugin.NowatchDuplicatePackageCheckerPlugin({
     verbose: true,
