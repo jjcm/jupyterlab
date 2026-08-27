@@ -16,7 +16,12 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
+const {
+  Worker,
+  isMainThread,
+  workerData,
+  parentPort
+} = require('worker_threads');
 
 // Only compress formats that are not already compressed containers and that
 // the browser fetches over the static route. Source maps are excluded: they
@@ -67,7 +72,10 @@ function defaultStaticDir() {
 }
 
 if (isMainThread) {
-  const staticDir = path.resolve(__dirname, process.argv[2] || defaultStaticDir());
+  const staticDir = path.resolve(
+    __dirname,
+    process.argv[2] || defaultStaticDir()
+  );
   if (!fs.existsSync(staticDir)) {
     console.error(`precompress: no such directory: ${staticDir}`);
     process.exit(1);

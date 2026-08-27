@@ -4,6 +4,8 @@
 # Distributed under the terms of the Modified BSD License.
 
 import mimetypes
+from collections.abc import Coroutine
+from typing import Any
 
 from jupyter_server.auth.decorator import allow_unauthenticated
 from jupyter_server.base.handlers import FileFindHandler
@@ -40,7 +42,7 @@ class CompressedFileFindHandler(FileFindHandler):
     _content_encoding: str | None = None
 
     @allow_unauthenticated
-    def get(self, path: str, include_body: bool = True):
+    def get(self, path: str, include_body: bool = True) -> Coroutine[Any, Any, None]:
         self._content_encoding = None
         accepted = _accepted_encodings(self.request.headers.get("Accept-Encoding", ""))
         for encoding, suffix in _ENCODINGS:
