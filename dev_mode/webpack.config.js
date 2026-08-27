@@ -249,6 +249,16 @@ for (let pkg of jlab.singletonPackages) {
 // Start from the core packages and close over their shared dependencies:
 // a module bundled eagerly resolves its own shared imports synchronously,
 // so everything it can reach through the share scope must be eager too.
+// Packages that core only ever consumes behind a dynamic import do not
+// need to be eager, and skipping them keeps their (large) dependency
+// trees out of the entry bundle.
+const lazyOnlyPackages = new Set([
+  'vega',
+  'vega-embed',
+  'vega-lite',
+  'react-json-tree',
+  'react-highlight-words'
+]);
 const eagerPackages = new Set(
   Object.keys(shared).filter(
     pkg => /^@(jupyterlab|lumino)\//.test(pkg) && shared[pkg].import !== false
@@ -265,7 +275,12 @@ while (eagerChanged) {
       continue;
     }
     for (const dep of Object.keys(dependencies)) {
-      if (shared[dep] && shared[dep].import !== false && !eagerPackages.has(dep)) {
+      if (
+        shared[dep] &&
+        shared[dep].import !== false &&
+        !lazyOnlyPackages.has(dep) &&
+        !eagerPackages.has(dep)
+      ) {
         eagerPackages.add(dep);
         eagerChanged = true;
       }
