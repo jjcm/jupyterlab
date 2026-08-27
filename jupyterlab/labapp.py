@@ -25,6 +25,7 @@ from jupyterlab_server import (
 )
 from jupyterlab_server.config import get_static_page_config
 from notebook_shim.shim import NotebookConfigShimMixin
+from tornado import web
 from traitlets import Bool, Instance, Type, Unicode, default
 
 from ._version import __version__
@@ -59,6 +60,7 @@ from .handlers.announcements import (
     news_handler_path,
 )
 from .handlers.build_handler import Builder, BuildHandler, build_path
+from .handlers.compressed_static_handler import CompressedFileFindHandler
 from .handlers.error_handler import ErrorHandler
 from .handlers.extension_manager_handler import ExtensionHandler, extensions_handler_path
 from .handlers.plugin_manager_handler import PluginHandler, plugins_handler_path
@@ -751,6 +753,25 @@ class LabApp(NotebookConfigShimMixin, LabServerApp):
 
     def initialize_handlers(self):  # noqa
         handlers = []
+
+        # Compress dynamic responses (the HTML shell, JSON APIs, theme CSS,
+        # kernelspec logos) when the client accepts gzip. Static assets are
+        # covered by their precompressed siblings and are skipped by this
+        # transform because they already carry a Content-Encoding header.
+        self.serverapp.web_app.add_transform(web.GZipContentEncoding)
+
+        # Serve precompressed (.br/.gz) siblings of static assets when the
+        # build produced them and the client accepts the encoding. This
+        # handler is registered before the default static file handler for
+        # the same URL space, so it takes precedence.
+        if self.static_paths:
+            handlers.append(
+                (
+                    ujoin(self.static_url_prefix, "(.*)"),
+                    CompressedFileFindHandler,
+                    {"path": self.static_paths},
+                )
+            )
 
         # Set config for Jupyterlab
         page_config = self.serverapp.web_app.settings.setdefault("page_config_data", {})

@@ -75,6 +75,7 @@ function updateCoreMode(skipAssets: boolean = false): void {
     'index.js',
     'bootstrap.js',
     'publicpath.js',
+    'precompress.js',
     'webpack.config.js',
     'webpack.prod.config.js',
     'webpack.prod.minimize.config.js',
